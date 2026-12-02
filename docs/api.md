@@ -61,6 +61,13 @@ cancellation and carries no package-level prompt-return guarantee. A
 deterministic test reader must return promptly. Local encryption and decryption
 are not interruptible once started.
 
+`GODEBUG=fips140=only` is unsupported. That mode rejects AES-GCM with a
+caller-supplied nonce, so every `Encrypt` and `Decrypt` returns a permanent
+operation error (`secret envelope encrypt failed` or `secret envelope decrypt
+failed`) that matches none of the stable categories below, and the bundled
+keyring provider returns `keyring.ErrInvalidKeyring`. Retrying cannot succeed;
+run without that setting.
+
 Stable root failure categories include invalid service/request/envelope/context,
 provider failure, entropy failure, and authentication failure. Keyring failures
 distinguish invalid configuration/request, missing references, entropy, and

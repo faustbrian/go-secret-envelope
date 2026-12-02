@@ -169,6 +169,23 @@ func WithNonceReader(reader io.Reader) Option {
 type Service struct {
 	provider    KeyProvider
 	nonceReader io.Reader
+	// cipherFailure lets tests simulate a runtime that cannot build GCM.
+	cipherFailure error
+}
+
+// errCipherUnavailable classifies an AEAD that cannot be constructed in the
+// running cryptographic mode. Its text carries no key material.
+var errCipherUnavailable = errors.New("secret envelope cipher is unavailable")
+
+// newAEAD builds AES-256-GCM for an already length-checked 32-byte key. It can
+// fail, for example when GODEBUG=fips140=only rejects GCM with caller-supplied
+// nonces.
+func (service *Service) newAEAD(key []byte) (cipher.AEAD, error) {
+	if service.cipherFailure != nil {
+		return nil, service.cipherFailure
+	}
+	block, _ := aes.NewCipher(key)
+	return cipher.NewGCM(block)
 }
 
 // NewService retains the provider and defaults nonce reads to crypto/rand.Reader.
@@ -203,8 +220,11 @@ func NewService(provider KeyProvider, options ...Option) (*Service, error) {
 // canceling ctx cannot interrupt the nonce read or local AES-GCM encryption.
 // Failure returns a zero Envelope, never partial ciphertext. Plaintext is
 // nonempty; the Envelope owns ciphertext, nonce and copied wrapped-key bytes.
-// Context is authenticated but not stored in the envelope. The
-// provider must supply a fresh key and authenticate wrapping metadata; Service
+// Context is authenticated but not stored in the envelope.
+// GODEBUG=fips140=only is unsupported: it rejects the caller-supplied GCM
+// nonce, so every Encrypt returns a permanent "secret envelope encrypt failed"
+// operation error that matches none of the stable categories; retrying cannot
+// succeed. The provider must supply a fresh key and authenticate wrapping metadata; Service
 // cannot verify provider entropy quality, replay policy or caller authorization.
 // Concurrent calls require concurrent-safe dependencies.
 func (service *Service) Encrypt(
@@ -252,8 +272,10 @@ func (service *Service) Encrypt(
 	// tag without negotiation (NIST SP 800-38D, November 2007, sections 5.2/8;
 	// FIPS 197, updated May 2023; SECRETENVELOPE-DEC-001). AAD is the canonical
 	// context; reference/wrapped-key authentication belongs to KeyProvider.
-	block, _ := aes.NewCipher(dataKey.plaintext)
-	authenticatedCipher, _ := cipher.NewGCM(block)
+	authenticatedCipher, err := service.newAEAD(dataKey.plaintext)
+	if err != nil {
+		return Envelope{}, operationError{operation: "encrypt", kind: errCipherUnavailable}
+	}
 	nonce := make([]byte, NonceSize)
 	if _, err := io.ReadFull(service.nonceReader, nonce); err != nil {
 		zero(nonce)
@@ -286,7 +308,11 @@ func (service *Service) Encrypt(
 // decryption. Failure returns nil plaintext. Successful plaintext is not cleared
 // by Service: its lifecycle belongs to the caller. A structurally admitted
 // tag-only ciphertext may authenticate an empty payload even though Encrypt
-// rejects empty plaintext. Concurrent calls require concurrent-safe dependencies.
+// rejects empty plaintext. GODEBUG=fips140=only is unsupported: it rejects GCM
+// with a caller-supplied nonce, so every Decrypt returns a permanent "secret
+// envelope decrypt failed" operation error that matches none of the stable
+// categories; retrying cannot succeed. Concurrent calls require
+// concurrent-safe dependencies.
 func (service *Service) Decrypt(
 	ctx context.Context,
 	request DecryptRequest,
@@ -316,8 +342,10 @@ func (service *Service) Decrypt(
 		return nil, ErrInvalidEnvelope
 	}
 
-	block, _ := aes.NewCipher(plaintextKey)
-	authenticatedCipher, _ := cipher.NewGCM(block)
+	authenticatedCipher, err := service.newAEAD(plaintextKey)
+	if err != nil {
+		return nil, operationError{operation: "decrypt", kind: errCipherUnavailable}
+	}
 	plaintext, err := authenticatedCipher.Open(
 		nil,
 		request.Envelope.nonce,
@@ -385,6 +413,11 @@ func nilLike(value any) bool {
 	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map,
 		reflect.Pointer, reflect.Slice:
 		return reflected.IsNil()
+	case reflect.Invalid, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64, reflect.Complex64, reflect.Complex128, reflect.Array, reflect.String,
+		reflect.Struct, reflect.UnsafePointer:
+		fallthrough
 	default:
 		return false
 	}

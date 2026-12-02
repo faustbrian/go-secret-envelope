@@ -14,7 +14,19 @@ All notable changes follow Keep a Changelog and semantic versioning.
 - Provide direct private vulnerability-reporting and public support routes,
   with GitHub Discussions enabled for adoption questions.
 
+### Fixed
+
+- `Service.Encrypt`, `Service.Decrypt` and the keyring provider's
+  `GenerateDataKey` and `DecryptDataKey` panicked when AES-GCM could not be
+  built, such as under `GODEBUG=fips140=only`. They now return a sanitized
+  error: the service's encrypt or decrypt operation error, and
+  `keyring.ErrInvalidKeyring`.
+
 ### Changed
+
+- List every `reflect.Kind` and AWS KMS signing algorithm explicitly in the
+  nil-dependency and raw-signature switches for the Golib lint floor. The
+  accepted algorithms and validation results are unchanged.
 
 - Adopt AWS KMS v1.61.3, core v1.47.2 and Smithy v1.28.4 while preserving
   the public v2 API, persisted envelope format and strict algorithm allowlist.

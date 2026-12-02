@@ -271,7 +271,10 @@ func (service *Service) Decrypt(
     nil plaintext. Successful plaintext is not cleared by Service: its lifecycle
     belongs to the caller. A structurally admitted tag-only ciphertext may
     authenticate an empty payload even though Encrypt rejects empty plaintext.
-    Concurrent calls require concurrent-safe dependencies.
+    GODEBUG=fips140=only is unsupported: it rejects GCM with a caller-supplied
+    nonce, so every Decrypt returns a permanent "secret envelope decrypt failed"
+    operation error that matches none of the stable categories; retrying cannot
+    succeed. Concurrent calls require concurrent-safe dependencies.
 
 func (service *Service) Encrypt(
 	ctx context.Context,
@@ -287,9 +290,12 @@ func (service *Service) Encrypt(
     encryption. Failure returns a zero Envelope, never partial ciphertext.
     Plaintext is nonempty; the Envelope owns ciphertext, nonce and copied
     wrapped-key bytes. Context is authenticated but not stored in the envelope.
-    The provider must supply a fresh key and authenticate wrapping metadata;
-    Service cannot verify provider entropy quality, replay policy or caller
-    authorization. Concurrent calls require concurrent-safe dependencies.
+    GODEBUG=fips140=only is unsupported: it rejects the caller-supplied GCM
+    nonce, so every Encrypt returns a permanent "secret envelope encrypt failed"
+    operation error that matches none of the stable categories; retrying cannot
+    succeed. The provider must supply a fresh key and authenticate wrapping
+    metadata; Service cannot verify provider entropy quality, replay policy or
+    caller authorization. Concurrent calls require concurrent-safe dependencies.
 
 package awskms // import "github.com/faustbrian/go-secret-envelope/v2/adapters/awskms"
 
@@ -492,7 +498,9 @@ no destruction method or complete erasure guarantee exists.
 VARIABLES
 
 var (
-	// ErrInvalidKeyring reports invalid construction or an unusable nil/zero Provider.
+	// ErrInvalidKeyring reports invalid construction, an unusable nil/zero
+	// Provider, or a runtime that cannot build the AES-256-GCM wrapping cipher,
+	// such as one running with the unsupported GODEBUG=fips140=only.
 	ErrInvalidKeyring = errors.New("keyring configuration is invalid")
 	// ErrInvalidRequest reports missing context or an invalid reference/binding.
 	ErrInvalidRequest = errors.New("keyring data-key request is invalid")

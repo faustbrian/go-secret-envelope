@@ -36,7 +36,9 @@ const (
 )
 
 var (
-	// ErrInvalidKeyring reports invalid construction or an unusable nil/zero Provider.
+	// ErrInvalidKeyring reports invalid construction, an unusable nil/zero
+	// Provider, or a runtime that cannot build the AES-256-GCM wrapping cipher,
+	// such as one running with the unsupported GODEBUG=fips140=only.
 	ErrInvalidKeyring = errors.New("keyring configuration is invalid")
 	// ErrInvalidRequest reports missing context or an invalid reference/binding.
 	ErrInvalidRequest = errors.New("keyring data-key request is invalid")
@@ -57,6 +59,18 @@ var (
 type Provider struct {
 	keys    map[string][secretenvelope.DataKeySize]byte
 	entropy io.Reader
+	// cipherFailure lets tests simulate a runtime that cannot build GCM.
+	cipherFailure error
+}
+
+// newAEAD builds AES-256-GCM for a fixed 32-byte keyring key. It can fail,
+// for example when GODEBUG=fips140=only rejects GCM with caller-supplied nonces.
+func (provider *Provider) newAEAD(key []byte) (cipher.AEAD, error) {
+	if provider.cipherFailure != nil {
+		return nil, provider.cipherFailure
+	}
+	block, _ := aes.NewCipher(key)
+	return cipher.NewGCM(block)
 }
 
 // New validates and copies a non-empty keyring. Each value must contain
@@ -150,8 +164,10 @@ func (provider *Provider) DecryptDataKey(
 	if err != nil {
 		return nil, err
 	}
-	block, _ := aes.NewCipher(key[:])
-	authenticatedCipher, _ := cipher.NewGCM(block)
+	authenticatedCipher, err := provider.newAEAD(key[:])
+	if err != nil {
+		return nil, ErrInvalidKeyring
+	}
 	wantSize := 1 + authenticatedCipher.NonceSize() +
 		secretenvelope.DataKeySize + authenticatedCipher.Overhead()
 	if len(ciphertext) != wantSize || ciphertext[0] != wrappedDataKeyVersion {
@@ -204,8 +220,10 @@ func (provider *Provider) wrap(
 	plaintext []byte,
 	additionalData []byte,
 ) ([]byte, error) {
-	block, _ := aes.NewCipher(key[:])
-	authenticatedCipher, _ := cipher.NewGCM(block)
+	authenticatedCipher, err := provider.newAEAD(key[:])
+	if err != nil {
+		return nil, ErrInvalidKeyring
+	}
 	nonce := make([]byte, authenticatedCipher.NonceSize())
 	if _, err := io.ReadFull(provider.entropy, nonce); err != nil {
 		zero(nonce)

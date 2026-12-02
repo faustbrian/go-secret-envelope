@@ -171,6 +171,10 @@ func validRawSignatureAlgorithm(
 		types.SigningAlgorithmSpecEcdsaSha512,
 		types.SigningAlgorithmSpecEd25519Sha512:
 		return true
+	case types.SigningAlgorithmSpecRsassaPkcs1V15Sha256, types.SigningAlgorithmSpecRsassaPkcs1V15Sha384,
+		types.SigningAlgorithmSpecRsassaPkcs1V15Sha512, types.SigningAlgorithmSpecSm2dsa,
+		types.SigningAlgorithmSpecMlDsaShake256, types.SigningAlgorithmSpecEd25519PhSha512:
+		fallthrough
 	default:
 		return false
 	}

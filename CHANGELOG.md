@@ -4,15 +4,7 @@ All notable changes follow Keep a Changelog and semantic versioning.
 
 ## Unreleased
 
-### Security
-
-- Bound direct AWS KMS key references and decrypt ciphertext blobs before
-  copying or provider I/O.
-- Discard provider-specific causes from root, KMS and signature errors while
-  preserving stable package and genuine cancellation/deadline categories.
-- Document the versioned threat model and owned residual-risk register.
-- Provide direct private vulnerability-reporting and public support routes,
-  with GitHub Discussions enabled for adoption questions.
+## 2.0.3 - 2026-12-02
 
 ### Fixed
 
@@ -28,15 +20,63 @@ All notable changes follow Keep a Changelog and semantic versioning.
   nil-dependency and raw-signature switches for the Golib lint floor. The
   accepted algorithms and validation results are unchanged.
 
-- Adopt AWS KMS v1.61.3, core v1.47.2 and Smithy v1.28.4 while preserving
-  the public v2 API, persisted envelope format and strict algorithm allowlist.
-  Controlled SDK transport coverage preserves wire bindings, sanitized failures,
-  cancellation and response cleanup, including interceptor rejection paths.
+## 2.0.2 - 2026-10-22
+
+### Changed
+
+- Publish the current source and documentation with a fresh immutable tag.
+- Build with Go 1.27.3 to address GO-2026-6809 in `crypto/x509`.
+  Consumers should use Go 1.27.3 or newer.
+
+### Documentation
+
+- Clarify structural parsing versus authentication, context canonical bytes,
+  transferred key ownership, nonce and erasure limitations, and provider-specific
+  input/failure contracts without changing cryptographic or wire behavior.
+- Correct SECRETENVELOPE-DEC-002 and SECRETENVELOPE-DEC-006 prose for structural
+  parsing and caller-owned key/nonce extension points while preserving decision
+  identities and historical digest entries.
+
+## 2.0.1 - 2026-10-08
+
+This maintenance release is compatible with the published
+[v2.0.0](https://github.com/faustbrian/go-secret-envelope/releases/tag/v2.0.0)
+API and persisted envelope format.
+
+### Changed
+
+- Adopt AWS KMS v1.61.3, core v1.47.2 and Smithy v1.28.4 as a coherent
+  response-cleanup-compatible SDK set. Controlled transport coverage preserves
+  exact context and binary wire values, sanitized failure categories,
+  cancellation and response closure when interceptors reject a response.
+  Rebind immutable AWS operation sources and append their decision history
+  without changing the reviewed algorithms or provider policies.
+  ([3ab8d7c557](https://github.com/faustbrian/go-secret-envelope/commit/3ab8d7c557b00dcc3049b8a4c3bbcf9636a0a0a5))
 - Rebind the AWS KMS decisions to the selected immutable operation/model source:
   - SECRETENVELOPE-DEC-007 sha256:0f1d595f4a17a4baf8bb34f5f45d12ca1ea7e70627b78ae1b5025f778b9f40e0
   - SECRETENVELOPE-DEC-008 sha256:40216baebd422d96fbad4016138e3fe27e2fe34b465a8388e235931d404fd75a
   - SECRETENVELOPE-DEC-009 sha256:050db45a0396414af94fe574502a5e0d1c2b079df73501ef21fb5510ebc0f576
   - SECRETENVELOPE-DEC-010 sha256:e9d4b8c2e3ded1b05c11516312d81e1cc8b0550eb6cde06c007cc2cf81618ad7
+
+### Maintenance
+
+- Refresh the immutable reusable CI workflow while preserving the required
+  verification contract.
+  ([3c7674218d](https://github.com/faustbrian/go-secret-envelope/commit/3c7674218dd0209d0cd0185daf631274702fc2b6))
+
+## 2.0.0 - 2026-10-05
+
+### Security
+
+- Bound direct AWS KMS key references and decrypt ciphertext blobs before
+  copying or provider I/O.
+- Discard provider-specific causes from root, KMS and signature errors while
+  preserving stable package and genuine cancellation/deadline categories.
+- Document the versioned threat model and owned residual-risk register.
+- Provide direct private vulnerability-reporting and public support routes,
+  with GitHub Discussions enabled for adoption questions.
+
+### Changed
 
 - Prepare v2 on main with the required `/v2` module/import suffix. Replace
   provider-specific `errors.Is`/`errors.As` handling with package categories
@@ -56,13 +96,6 @@ All notable changes follow Keep a Changelog and semantic versioning.
   package-owned policy and verification evidence.
 
 ### Documentation
-
-- Clarify structural parsing versus authentication, context canonical bytes,
-  transferred key ownership, nonce and erasure limitations, and provider-specific
-  input/failure contracts without changing cryptographic or wire behavior.
-- Correct SECRETENVELOPE-DEC-002 and SECRETENVELOPE-DEC-006 prose for structural
-  parsing and caller-owned key/nonce extension points while preserving decision
-  identities and historical digest entries.
 
 - Complete installation, package-selection, ownership, lifecycle, concurrency,
   cancellation, error, troubleshooting, performance, platform, and operational
@@ -93,36 +126,6 @@ All notable changes follow Keep a Changelog and semantic versioning.
   - SECRETENVELOPE-DEC-010 sha256:73d3bae189459cd356d2e73815a3bf8ab66712ed01eaba307eae9167eb0d20ce
 - Replace archived monorepo links and completed execution artifacts with a
   standalone, human-oriented documentation structure.
-
-## 2.0.2 - 2026-10-22
-
-### Changed
-
-- Publish the current source and documentation with a fresh immutable tag.
-- Build with Go 1.27.3 to address GO-2026-6809 in `crypto/x509`.
-  Consumers should use Go 1.27.3 or newer.
-
-## 2.0.1 - 2026-10-08
-
-This maintenance release is compatible with the published
-[v2.0.0](https://github.com/faustbrian/go-secret-envelope/releases/tag/v2.0.0)
-API and persisted envelope format.
-
-### Changed
-
-- Adopt AWS KMS v1.61.3, core v1.47.2 and Smithy v1.28.4 as a coherent
-  response-cleanup-compatible SDK set. Controlled transport coverage preserves
-  exact context and binary wire values, sanitized failure categories,
-  cancellation and response closure when interceptors reject a response.
-  Rebind immutable AWS operation sources and append their decision history
-  without changing the reviewed algorithms or provider policies.
-  ([3ab8d7c557](https://github.com/faustbrian/go-secret-envelope/commit/3ab8d7c557b00dcc3049b8a4c3bbcf9636a0a0a5))
-
-### Maintenance
-
-- Refresh the immutable reusable CI workflow while preserving the required
-  verification contract.
-  ([3c7674218d](https://github.com/faustbrian/go-secret-envelope/commit/3c7674218dd0209d0cd0185daf631274702fc2b6))
 
 ## 1.0.0 - 2026-08-26
 

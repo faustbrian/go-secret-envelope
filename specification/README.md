@@ -15,6 +15,22 @@ to the official publication artifacts.
 
 ## Upstream review history
 
+### 2026-12-15
+
+- The 90-day authority review from 2026-09-05 lapsed. Every pinned NIST, FIPS
+  and RFC source, release page and errata page was re-fetched and still
+  matches its reviewed digest.
+- The rolling KMS path feed changed. Its new entries run through
+  `ec9397cea94f` (2026-12-15) and include the service/kms v1.64.1 release
+  commit `69047b977c7acff605b90d8932593cdc8f474337`, which is the version
+  go.mod already selects. Rebind the four immutable operation and model
+  sources to that commit. GenerateDataKey, Decrypt and Verify only stop
+  serializing nil optional lists; enums.go adds ML-KEM key specs,
+  Encapsulate/Decapsulate operations and resource owner types, and
+  SigningAlgorithmSpec is byte-identical. No selected algorithm, field or
+  provider policy changes.
+- Independent review: pending.
+
 ### 2026-10-08
 
 - Adopt KMS v1.61.3 at `c88f24ba4a32e01258202d54f33bc67598b9e041`

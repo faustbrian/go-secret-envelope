@@ -15,6 +15,49 @@ to the official publication artifacts.
 
 ## Upstream review history
 
+### 2026-12-15
+
+- The 90-day authority review from 2026-09-05 lapsed. Every pinned NIST, FIPS
+  and RFC source, release page and errata page was re-fetched and still
+  matches its reviewed digest.
+- The rolling KMS path feed changed. Its new entries run through
+  `ec9397cea94f` (2026-12-15) and include the service/kms v1.64.1 release
+  commit `69047b977c7acff605b90d8932593cdc8f474337`, which is the version
+  go.mod already selects. Rebind the four immutable operation and model
+  sources to that commit. GenerateDataKey, Decrypt and Verify only skip
+  serializing nil optional lists and maps (GrantTokens, DryRunModifiers,
+  EncryptionContext). This changes nothing for the adapter, because
+  provider.go rejects an empty encryption context before any I/O. enums.go
+  adds ML-KEM key specs, Encapsulate/Decapsulate operations and resource owner
+  types, and SigningAlgorithmSpec is byte-identical. No selected algorithm,
+  field or provider policy changes.
+- The pinned feed state also contains service/kms v1.65.0 ("Release
+  2026-12-14", `720b36e88ae4`). It was observed and is not adopted; these
+  bindings are not certified for it.
+- Build graph: go.mod selects service/kms v1.64.1 with core
+  aws-sdk-go-v2 v1.49.1 and smithy-go v1.30.0. The four pins cover the KMS
+  operation and model files only, not the Smithy or core runtime.
+- Independent review (2026-12-15, head
+  9ecfb10d6cecf2c8df67fe5de4c2d1acefa8c7e6): Confirmed that
+  refs/tags/service/kms/v1.64.1 resolves to commit
+  69047b977c7acff605b90d8932593cdc8f474337, a descendant of the previously
+  bound c88f24ba4a32e01258202d54f33bc67598b9e041, and that go.mod selects that
+  version. Compared GenerateDataKey, Decrypt and Verify between the two
+  commits: the only code changes skip serializing nil optional lists and maps
+  (GrantTokens, DryRunModifiers, EncryptionContext); request fields, response
+  deserializers and middleware are unchanged. In types/enums.go the
+  DataKeySpec, EncryptionAlgorithmSpec, MessageType and SigningAlgorithmSpec
+  values are unchanged, and the new enum values (including ML-KEM and
+  resource-owner types) fall outside the closed allowlist. The adapter always
+  sends a non-empty encryption context and never sets the newly guarded lists,
+  so the AWS KMS decisions 007 through 010 keep their selected behaviour. Only
+  their specification and version fields changed, and the decision ledger
+  matches the register under `golib specification check`, which also
+  re-verified every authority digest online. RFC 8017 and 8032 errata are
+  unchanged since 2026-08-30, and SP 800-38D (Rev. 1 only at pre-draft) and
+  FIPS 180-4 remain current. This review does not certify kms v1.65.0, the
+  smithy-go or core runtime serializers, or live AWS KMS behaviour.
+
 ### 2026-10-08
 
 - Adopt KMS v1.61.3 at `c88f24ba4a32e01258202d54f33bc67598b9e041`

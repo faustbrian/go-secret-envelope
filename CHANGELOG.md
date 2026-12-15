@@ -11,6 +11,21 @@ All notable changes follow Keep a Changelog and semantic versioning.
   README gains a recipe for encrypting a database column with the row ID in
   the binding context.
 
+### Maintenance
+
+- Renew the lapsed specification authority review and rebind the AWS KMS
+  operation and model sources to service/kms v1.64.1, the version the module
+  builds against. The bound operations only skip serializing nil optional
+  lists and maps (GrantTokens, DryRunModifiers, EncryptionContext), which
+  changes nothing because the adapter rejects an empty encryption context
+  before I/O, and the enum additions (ML-KEM key specs, encapsulation operations,
+  resource owner types) touch no selected value; algorithms and provider
+  policy are unchanged:
+  - SECRETENVELOPE-DEC-007 sha256:098a408474e5d8aa645afd91a6400cf8d07ac468c33ac7678c08cb9282e7dfbd
+  - SECRETENVELOPE-DEC-008 sha256:392e627fa173ee3e4390dd231aeb1d02af89d59c459158dd62db694673c608c6
+  - SECRETENVELOPE-DEC-009 sha256:387b4b76618f23d7ad96e2b35a8f43a7f4c7b1db7311b402ecab64d6fa28d62f
+  - SECRETENVELOPE-DEC-010 sha256:11558da6e17a078e90df999d973f38cbc4123f7faa08a10d663f6839e105cc9c
+
 ## 2.0.3 - 2026-12-02
 
 ### Fixed

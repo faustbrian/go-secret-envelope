@@ -34,7 +34,7 @@
       "fixture_evidence": [],
       "fuzz_evidence": [],
       "interoperability_evidence": [],
-      "public_apis": ["Service.Encrypt", "Service.Decrypt", "keyring.Provider"],
+      "public_apis": ["Service.Encrypt", "Service.Decrypt", "keyring.Provider", "Service.Seal", "Service.Open"],
       "documentation": ["docs/specification-decisions.md", "docs/security.md", "docs/keyring.md"],
       "upstream_status": "No upstream issue exists; the external algorithms are used without modification.",
       "reconsider_when": "NIST SP 800-38D or FIPS 197 is revised, or the Go standard library changes its GCM contract."
@@ -64,7 +64,7 @@
       "fixture_evidence": [],
       "fuzz_evidence": ["FuzzParseEnvelope"],
       "interoperability_evidence": [],
-      "public_apis": ["Envelope.MarshalBinary", "ParseEnvelope"],
+      "public_apis": ["Envelope.MarshalBinary", "ParseEnvelope", "Service.Seal", "Service.Open"],
       "documentation": ["docs/specification-decisions.md", "docs/api.md", "docs/compatibility.md"],
       "upstream_status": "Not applicable; this repository owns the format.",
       "reconsider_when": "A new envelope version or algorithm identifier is proposed."
@@ -94,7 +94,7 @@
       "fixture_evidence": [],
       "fuzz_evidence": [],
       "interoperability_evidence": [],
-      "public_apis": ["NewContext", "Context", "Service.Encrypt", "Service.Decrypt"],
+      "public_apis": ["NewContext", "Context", "Service.Encrypt", "Service.Decrypt", "Service.Seal", "Service.Open"],
       "documentation": ["docs/specification-decisions.md", "docs/api.md", "docs/security.md"],
       "upstream_status": "Not applicable; this repository owns the encoding.",
       "reconsider_when": "A new context encoding version or cross-language package contract is proposed."
@@ -124,7 +124,7 @@
       "fixture_evidence": [],
       "fuzz_evidence": ["FuzzParseEnvelope"],
       "interoperability_evidence": [],
-      "public_apis": ["ParseEnvelope", "Service.Encrypt", "Service.Decrypt"],
+      "public_apis": ["ParseEnvelope", "Service.Encrypt", "Service.Decrypt", "Service.Seal", "Service.Open"],
       "documentation": ["docs/specification-decisions.md", "docs/api.md", "docs/security.md"],
       "upstream_status": "Not applicable; this repository owns parser limits.",
       "reconsider_when": "Persistence requirements exceed a current bound or a new envelope version is introduced."
@@ -184,7 +184,7 @@
       "fixture_evidence": [],
       "fuzz_evidence": [],
       "interoperability_evidence": [],
-      "public_apis": ["Service.Encrypt", "Provider.GenerateDataKey"],
+      "public_apis": ["Service.Encrypt", "Provider.GenerateDataKey", "Service.Seal"],
       "documentation": ["docs/specification-decisions.md", "docs/security.md", "docs/keyring.md", "docs/aws-kms.md"],
       "upstream_status": "No upstream issue exists; best-effort zeroization is explicitly bounded to application-owned slices.",
       "reconsider_when": "The runtime provides stronger secret-memory primitives or the nonce-generation policy changes."

@@ -4,6 +4,20 @@ All notable changes follow Keep a Changelog and semantic versioning.
 
 ## Unreleased
 
+### Added
+
+- `Service.Seal` and `Service.Open` encrypt and decrypt one stored value in a
+  single call each, returning and accepting the existing SEV1 encoding. The
+  README gains a recipe for encrypting a database column with the row ID in
+  the binding context.
+- List `Service.Seal` and `Service.Open` among the public APIs of the
+  decisions they follow, without changing any selected behaviour:
+  - SECRETENVELOPE-DEC-001 sha256:169a12500cc4bb5e62a00890e23f4e44b469686d1a226701a42b07f60942e18e
+  - SECRETENVELOPE-DEC-002 sha256:147d8176c459b213826637b0ba81f348851c74b8e267e5d66772ef0e83764e3e
+  - SECRETENVELOPE-DEC-003 sha256:5c0bd82f8b061bfae66a1cbd337f4a5a2ef9be80e82b355fffa0beb1c54ae702
+  - SECRETENVELOPE-DEC-004 sha256:c3a4e5b58e2184fcd1bdf5d8d6920b0193ca73a2a1aca37507d065e81e109c59
+  - SECRETENVELOPE-DEC-006 sha256:dfca913d014a352b6b88447985755b7ec6771dbd608a43ebb4db7a67fde4abf2
+
 ### Maintenance
 
 - Renew the lapsed specification authority review and rebind the AWS KMS

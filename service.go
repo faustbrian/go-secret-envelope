@@ -359,6 +359,58 @@ func (service *Service) Decrypt(
 	return plaintext, nil
 }
 
+// Seal encrypts plaintext under keyReference and binding and returns the
+// persisted SEV1 encoding, combining Encrypt and Envelope.MarshalBinary for
+// one stored value such as a database column. Binding should carry the
+// record's stable identity, for example its row ID and column name, so a
+// sealed value copied to another row or field fails to Open. Plaintext is
+// borrowed for the call as with Encrypt; the returned bytes are caller-owned.
+// It returns Encrypt's error categories and nil bytes on failure.
+func (service *Service) Seal(
+	ctx context.Context,
+	keyReference string,
+	binding Context,
+	plaintext []byte,
+) ([]byte, error) {
+	envelope, err := service.Encrypt(ctx, EncryptRequest{
+		Plaintext:    plaintext,
+		KeyReference: keyReference,
+		Context:      binding,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return envelope.MarshalBinary()
+}
+
+// Open parses a SEV1 encoding produced by Seal or MarshalBinary and decrypts
+// it under binding, combining ParseEnvelope and Decrypt. Binding must be the
+// trusted expected context rebuilt from the caller's own record identity, not
+// values read from the untrusted stored data. A nil ctx or invalid binding
+// returns ErrInvalidRequest before parsing; malformed encodings return
+// ErrInvalidEnvelope; a different binding, key reference or tampered bytes
+// return ErrAuthentication or a provider error, as with Decrypt. Failure
+// returns nil plaintext; successful plaintext belongs to the caller.
+func (service *Service) Open(
+	ctx context.Context,
+	binding Context,
+	encoded []byte,
+) ([]byte, error) {
+	if service == nil || nilLike(service.provider) {
+		return nil, ErrServiceRequired
+	}
+	if ctx == nil || !binding.valid() {
+		return nil, ErrInvalidRequest
+	}
+	envelope, err := ParseEnvelope(encoded)
+	if err != nil {
+		return nil, err
+	}
+
+	return service.Decrypt(ctx, DecryptRequest{Envelope: envelope, Context: binding})
+}
+
 type operationError struct {
 	operation string
 	kind      error

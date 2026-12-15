@@ -7,6 +7,19 @@
 `crypto/rand.Reader`. `Encrypt` returns an immutable `Envelope`; `Decrypt`
 requires the exact expected context.
 
+## Sealing one stored value
+
+`Service.Seal(ctx, keyReference, binding, plaintext)` combines `Encrypt` and
+`Envelope.MarshalBinary` and returns caller-owned SEV1 bytes, ready for a
+binary column. `Service.Open(ctx, binding, encoded)` combines `ParseEnvelope`
+and `Decrypt`. Both keep those operations' error categories and return nil on
+failure. `Open` rejects a nil context or invalid binding with
+`ErrInvalidRequest` before parsing, and malformed bytes with
+`ErrInvalidEnvelope`; a binding that differs from the one used to seal fails
+authentication. Rebuild the binding from the trusted record identity, never
+from stored data. Plaintext must be non-empty, as with `Encrypt`, so store an
+absent value as NULL rather than sealing an empty one.
+
 ## Construction and ownership
 
 `NewContext` copies the input map. `Context.Values`, `Context.AdditionalData`,

@@ -95,6 +95,53 @@ persisted, err := encrypted.MarshalBinary()
 Applications must load AWS configuration with the SDK default credential
 chain. Static credentials are not required by this module.
 
+### Encrypt a database column
+
+`Seal` and `Open` encrypt and decrypt one stored value in a single call each.
+Build the binding from the row's own identity, so a value copied to another
+row or column fails to open:
+
+```go
+func tokenBinding(customerID string) (secretenvelope.Context, error) {
+    return secretenvelope.NewContext(map[string]string{
+        "table":  "customers",
+        "column": "api_token",
+        "row":    customerID,
+    })
+}
+```
+
+Write, storing the sealed bytes in a bytea or BLOB column:
+
+```go
+binding, err := tokenBinding(customer.ID)
+if err != nil {
+    return err
+}
+sealedToken, err := envelopes.Seal(ctx, activeKeyReference, binding, []byte(apiToken))
+if err != nil {
+    return err
+}
+```
+
+Read, rebuilding the binding from the row you loaded, never from stored data:
+
+```go
+binding, err := tokenBinding(customer.ID)
+if err != nil {
+    return err
+}
+openedToken, err := envelopes.Open(ctx, binding, customer.SealedAPIToken)
+if err != nil {
+    return err // a different row, column or tampered value fails here
+}
+```
+
+Empty plaintext cannot be sealed, so store an absent value as NULL. The
+binding is authenticated, not encrypted, so keep secrets out of it. The stored
+bytes carry the key reference, so `Open` needs no key argument and keeps
+working after the active reference rotates, as long as the older key remains.
+
 For secret-manager-delivered wrapping keys, construct a versioned keyring:
 
 ```go

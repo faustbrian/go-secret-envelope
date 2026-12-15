@@ -109,30 +109,37 @@ func tokenBinding(customerID string) (secretenvelope.Context, error) {
         "row":    customerID,
     })
 }
+```
 
+Write, storing the sealed bytes in a bytea or BLOB column:
+
+```go
 binding, err := tokenBinding(customer.ID)
 if err != nil {
     return err
 }
-// Write: store sealed in a bytea/BLOB column.
-sealed, err := envelopes.Seal(ctx, activeKeyReference, binding, []byte(apiToken))
+sealedToken, err := envelopes.Seal(ctx, activeKeyReference, binding, []byte(apiToken))
 if err != nil {
     return err
 }
+```
 
-// Read: rebuild the binding from the row you loaded, never from stored data.
-binding, err = tokenBinding(customer.ID)
+Read, rebuilding the binding from the row you loaded, never from stored data:
+
+```go
+binding, err := tokenBinding(customer.ID)
 if err != nil {
     return err
 }
-apiToken, err := envelopes.Open(ctx, binding, customer.SealedAPIToken)
+openedToken, err := envelopes.Open(ctx, binding, customer.SealedAPIToken)
 if err != nil {
     return err // a different row, column or tampered value fails here
 }
 ```
 
-The binding is authenticated, not encrypted, so keep secrets out of it. The
-stored bytes carry the key reference, so `Open` needs no key argument and keeps
+Empty plaintext cannot be sealed, so store an absent value as NULL. The
+binding is authenticated, not encrypted, so keep secrets out of it. The stored
+bytes carry the key reference, so `Open` needs no key argument and keeps
 working after the active reference rotates, as long as the older key remains.
 
 For secret-manager-delivered wrapping keys, construct a versioned keyring:

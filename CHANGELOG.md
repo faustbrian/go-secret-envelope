@@ -4,6 +4,13 @@ All notable changes follow Keep a Changelog and semantic versioning.
 
 ## Unreleased
 
+### Added
+
+- `Service.Seal` and `Service.Open` encrypt and decrypt one stored value in a
+  single call each, returning and accepting the existing SEV1 encoding. The
+  README gains a recipe for encrypting a database column with the row ID in
+  the binding context.
+
 ## 2.0.3 - 2026-12-02
 
 ### Fixed

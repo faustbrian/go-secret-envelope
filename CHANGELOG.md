@@ -9,7 +9,9 @@ All notable changes follow Keep a Changelog and semantic versioning.
 - Renew the lapsed specification authority review and rebind the AWS KMS
   operation and model sources to service/kms v1.64.1, the version the module
   builds against. The bound operations only skip serializing nil optional
-  lists, and the enum additions (ML-KEM key specs, encapsulation operations,
+  lists and maps (GrantTokens, DryRunModifiers, EncryptionContext), which
+  changes nothing because the adapter rejects an empty encryption context
+  before I/O, and the enum additions (ML-KEM key specs, encapsulation operations,
   resource owner types) touch no selected value; algorithms and provider
   policy are unchanged:
   - SECRETENVELOPE-DEC-007 sha256:098a408474e5d8aa645afd91a6400cf8d07ac468c33ac7678c08cb9282e7dfbd

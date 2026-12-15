@@ -24,11 +24,19 @@ to the official publication artifacts.
   `ec9397cea94f` (2026-12-15) and include the service/kms v1.64.1 release
   commit `69047b977c7acff605b90d8932593cdc8f474337`, which is the version
   go.mod already selects. Rebind the four immutable operation and model
-  sources to that commit. GenerateDataKey, Decrypt and Verify only stop
-  serializing nil optional lists; enums.go adds ML-KEM key specs,
-  Encapsulate/Decapsulate operations and resource owner types, and
-  SigningAlgorithmSpec is byte-identical. No selected algorithm, field or
-  provider policy changes.
+  sources to that commit. GenerateDataKey, Decrypt and Verify only skip
+  serializing nil optional lists and maps (GrantTokens, DryRunModifiers,
+  EncryptionContext). This changes nothing for the adapter, because
+  provider.go rejects an empty encryption context before any I/O. enums.go
+  adds ML-KEM key specs, Encapsulate/Decapsulate operations and resource owner
+  types, and SigningAlgorithmSpec is byte-identical. No selected algorithm,
+  field or provider policy changes.
+- The pinned feed state also contains service/kms v1.65.0 ("Release
+  2026-12-14", `720b36e88ae4`). It was observed and is not adopted; these
+  bindings are not certified for it.
+- Build graph: go.mod selects service/kms v1.64.1 with core
+  aws-sdk-go-v2 v1.49.1 and smithy-go v1.30.0. The four pins cover the KMS
+  operation and model files only, not the Smithy or core runtime.
 - Independent review: pending.
 
 ### 2026-10-08

@@ -5,6 +5,9 @@ Report vulnerabilities through a
 Do not include production ciphertext, plaintext, keys, credentials, customer
 data, or KMS identifiers that reveal private topology.
 
+Maintainers assess severity, coordinate a fix and publish a GitHub security
+advisory for confirmed vulnerabilities.
+
 The module protects local authenticated encryption, persistence framing,
 context binding, key-provider adaptation, bounds, and diagnostic redaction. It
 does not protect a compromised process, caller-retained plaintext, swap or

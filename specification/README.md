@@ -52,7 +52,7 @@ to the official publication artifacts.
   sends a non-empty encryption context and never sets the newly guarded lists,
   so the AWS KMS decisions 007 through 010 keep their selected behaviour. Only
   their specification and version fields changed, and the decision ledger
-  matches the register under `golib specification check`, which also
+  matches the register under the specification check, which also
   re-verified every authority digest online. RFC 8017 and 8032 errata are
   unchanged since 2026-08-30, and SP 800-38D (Rev. 1 only at pre-draft) and
   FIPS 180-4 remain current. This review does not certify kms v1.65.0, the

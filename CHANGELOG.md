@@ -4,6 +4,11 @@ All notable changes follow Keep a Changelog and semantic versioning.
 
 ## Unreleased
 
+### Added
+
+- The direct package reads and writes detached AES-256-GCM records with
+  caller-defined authenticated data and a configured plaintext limit.
+
 ### Changed
 
 - Run CI with this repository's own `scripts/check.sh` and standard tools

@@ -19,6 +19,23 @@ best-effort zeroized before the call returns.
 The published v2 release line requires Go 1.27.0 and uses the `/v2` import
 path. The legacy v1 release remains on the import path without that suffix.
 
+## Detached records
+
+For existing stores that persist a nonce and ciphertext separately under
+a managed 32-byte key, use [direct](./direct). This is not an envelope
+decoder. Never retry a failed envelope operation with this package.
+
+Use a dedicated key and crypto/rand.Reader. Preserve the exact binding bytes
+and reconstruct them from trusted ownership data on read. Store the returned
+12-byte nonce and ciphertext (including its 16-byte tag) together with the
+key identifier. Look up only that key on read. The identifier selects a key;
+it is not independently authenticated unless included in the binding.
+
+Count writes across all writers and rotate before 2^32 records per key.
+Keep retired keys available for reads until all records using them have
+been replaced or expired. Switching implementations does not rotate keys.
+For new records requiring wrapped data keys, use the envelope service.
+
 ## Install
 
 Install the latest published v2 maintenance release:

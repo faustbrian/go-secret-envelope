@@ -1,0 +1,111 @@
+// Package direct protects records with an externally managed AES-256 key,
+// a detached 96-bit nonce and a ciphertext ending in a 128-bit GCM tag.
+// It does not wrap keys, parse SEV1 or fall back to another record format.
+// Callers select the key and supply the exact authenticated ownership bytes.
+package direct
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"errors"
+	"io"
+	"reflect"
+)
+
+// Errors do not include key material, authenticated data or record contents.
+var (
+	ErrConfiguration = errors.New("direct: invalid key, plaintext limit or randomness source")
+	ErrSize          = errors.New("direct: plaintext exceeds configured limit")
+	ErrInvalidRecord = errors.New("direct: invalid or unauthenticated record")
+	ErrRandomness    = errors.New("direct: nonce generation failed")
+)
+
+// Cipher holds a single expanded key. Open is safe concurrently with all
+// operations. Concurrent Seal calls require a concurrency-safe random source.
+type Cipher struct {
+	aead    cipher.AEAD
+	maximum int
+	random  io.Reader
+}
+
+// String hides the key schedule and the random source.
+func (*Cipher) String() string { return "direct.Cipher{redacted}" }
+
+// GoString redacts diagnostic Go syntax too.
+func (c *Cipher) GoString() string { return c.String() }
+
+// New binds a 32-byte key to a positive plaintext byte limit and a borrowed
+// cryptographic random source (use crypto/rand.Reader). Key bytes may be
+// cleared after construction. Rotate before 2^32 seals per key across all
+// writers. Never reuse this key for a different protocol.
+func New(key []byte, maximum int, random io.Reader) (*Cipher, error) {
+	if len(key) != 32 || maximum <= 0 || uint64(maximum) > (1<<36)-32 || maximum > int(^uint(0)>>1)-16 || missing(random) {
+		return nil, ErrConfiguration
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, ErrConfiguration
+	}
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, ErrConfiguration
+	}
+	return &Cipher{aead: aead, maximum: maximum, random: random}, nil
+}
+
+func missing(reader io.Reader) bool {
+	if reader == nil {
+		return true
+	}
+	value := reflect.ValueOf(reader)
+	switch value.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Map, reflect.Pointer, reflect.Slice:
+		return value.IsNil()
+	default:
+		return false
+	}
+}
+
+type nonceError struct{ cause error }
+
+func (nonceError) Error() string { return ErrRandomness.Error() }
+func (e nonceError) Is(target error) bool {
+	return target == ErrRandomness || errors.Is(e.cause, target)
+}
+
+// Seal reads one fresh nonce and returns independent caller-owned slices.
+// Binding is authenticated verbatim, not stored; include every trusted
+// ownership field in it. Only complete records are returned. Randomness
+// failures match ErrRandomness and the underlying error via errors.Is.
+func (c *Cipher) Seal(plaintext, binding []byte) (nonce, ciphertext []byte, err error) {
+	if c == nil || c.aead == nil {
+		return nil, nil, ErrConfiguration
+	}
+	if len(plaintext) > c.maximum {
+		return nil, nil, ErrSize
+	}
+	nonce = make([]byte, c.aead.NonceSize())
+	if _, err = io.ReadFull(c.random, nonce); err != nil {
+		clear(nonce)
+		return nil, nil, nonceError{cause: err}
+	}
+	return nonce, c.aead.Seal(nil, nonce, plaintext, binding), nil
+}
+
+// Open returns newly allocated plaintext only after authenticating the
+// complete record against the supplied binding. Wrong keys, malformed sizes
+// and binding mismatches all return ErrInvalidRecord without plaintext.
+func (c *Cipher) Open(nonce, ciphertext, binding []byte) ([]byte, error) {
+	if c == nil || c.aead == nil {
+		return nil, ErrConfiguration
+	}
+	if len(nonce) != c.aead.NonceSize() || len(ciphertext) < c.aead.Overhead() || len(ciphertext)-c.aead.Overhead() > c.maximum {
+		return nil, ErrInvalidRecord
+	}
+	plaintext, err := c.aead.Open(nil, nonce, ciphertext, binding)
+	if err != nil {
+		clear(plaintext)
+		return nil, ErrInvalidRecord
+	}
+	return plaintext, nil
+}

@@ -58,6 +58,10 @@ func TestDetachedCompatibility(t *testing.T) {
 	}
 }
 
+type markedReader string
+
+func (markedReader) Read(p []byte) (int, error) { return rand.Read(p) }
+
 type diagnostic string
 
 func (d diagnostic) Error() string { return string(d) }
@@ -96,7 +100,7 @@ func TestNoPartialOutput(t *testing.T) {
 func TestConcurrentOwnership(t *testing.T) {
 	key := make([]byte, 32)
 	rand.Read(key)
-	c, err := direct.New(key, 1, rand.Reader)
+	c, err := direct.New(key, 1, markedReader("private diagnostic"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,8 +109,10 @@ func TestConcurrentOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	clear(key)
-	if fmt.Sprintf("%#v", c) != "direct.Cipher{redacted}" {
-		t.Fatal("cipher not redacted")
+	for _, v := range []any{c, *c} {
+		if fmt.Sprintf("%#v", v) != "direct.Cipher{redacted}" || fmt.Sprint(v) != "direct.Cipher{redacted}" {
+			t.Fatal("cipher not redacted")
+		}
 	}
 	var group sync.WaitGroup
 	for range 16 {
@@ -200,4 +206,29 @@ func TestInterruptedNonceRead(t *testing.T) {
 	if n, b, e := c.Seal(nil, []byte("owner")); n != nil || b != nil || !errors.Is(e, io.ErrUnexpectedEOF) || !errors.Is(e, direct.ErrRandomness) {
 		t.Fatal("published incomplete record")
 	}
+}
+
+// Exercise the storage boundary with arbitrary detached fields. A malformed
+// record never returns a partial value, even on a short nonce or missing tag.
+func FuzzOpen(f *testing.F) {
+	key := make([]byte, 32)
+	rand.Read(key)
+	c, err := direct.New(key, 1024, rand.Reader)
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Add([]byte{}, []byte{}, []byte{})
+	f.Add(make([]byte, 12), make([]byte, 16), []byte("owner"))
+	f.Fuzz(func(t *testing.T, nonce, record, binding []byte) {
+		plaintext, e := c.Open(nonce, record, binding)
+		if e != nil {
+			if plaintext != nil || !errors.Is(e, direct.ErrInvalidRecord) {
+				t.Fatal("unexpected output on failure")
+			}
+			return
+		}
+		if len(plaintext) > 1024 || len(binding) == 0 || len(nonce) != 12 || len(record) != len(plaintext)+16 {
+			t.Fatal("invalid record admitted")
+		}
+	})
 }

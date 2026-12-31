@@ -30,10 +30,10 @@ type Cipher struct {
 }
 
 // String hides the key schedule and the random source.
-func (*Cipher) String() string { return "direct.Cipher{redacted}" }
+func (Cipher) String() string { return "direct.Cipher{redacted}" }
 
 // GoString redacts diagnostic Go syntax too.
-func (c *Cipher) GoString() string { return c.String() }
+func (c Cipher) GoString() string { return c.String() }
 
 // New binds a 32-byte key to a positive plaintext byte limit and a borrowed
 // cryptographic random source (use crypto/rand.Reader). Key bytes may be

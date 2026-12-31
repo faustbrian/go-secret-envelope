@@ -4,6 +4,8 @@ All notable changes follow Keep a Changelog and semantic versioning.
 
 ## Unreleased
 
+## 2.2.0 - 2026-12-31
+
 ### Added
 
 - The direct package reads and writes detached AES-256-GCM records with

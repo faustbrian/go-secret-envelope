@@ -2,6 +2,10 @@
 
 [Documentation index](README.md)
 
+The direct package handles detached records only. Its caller owns key selection,
+outer framing and the trusted binding. It never calls a wrapping provider or
+attempts envelope decoding.
+
 The root package owns authenticated local encryption, immutable context,
 versioned framing, limits, redaction, and the key-provider contract. It has no
 cloud SDK import. The released root v1 module also contains the AWS KMS adapter,

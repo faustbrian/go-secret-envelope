@@ -119,6 +119,9 @@ func TestConcurrentOwnership(t *testing.T) {
 			t.Fatal("cipher not redacted")
 		}
 	}
+	if bytes.Contains([]byte(fmt.Sprintf("%#v", struct{ cipher direct.Cipher }{*c})), []byte("private diagnostic")) {
+		t.Fatal("embedded cipher exposed reader state")
+	}
 	var group sync.WaitGroup
 	for range 16 {
 		group.Go(func() {

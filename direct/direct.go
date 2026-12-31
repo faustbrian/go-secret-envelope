@@ -24,9 +24,9 @@ var (
 // Cipher holds a single expanded key. Open is safe concurrently with all
 // operations. Concurrent Seal calls require a concurrency-safe random source.
 type Cipher struct {
-	aead    cipher.AEAD
-	maximum int
-	random  io.Reader
+	aead      cipher.AEAD
+	maximum   int
+	readNonce func([]byte) error
 }
 
 // String hides the key schedule and the random source.
@@ -51,7 +51,13 @@ func New(key []byte, maximum int, random io.Reader) (*Cipher, error) {
 	if err != nil {
 		return nil, ErrConfiguration
 	}
-	return &Cipher{aead: aead, maximum: maximum, random: random}, nil
+	// Do not expose a caller's reader state through diagnostic formatting of
+	// an enclosing value, which can bypass String and GoString.
+	readNonce := func(nonce []byte) error {
+		_, err := io.ReadFull(random, nonce)
+		return err
+	}
+	return &Cipher{aead: aead, maximum: maximum, readNonce: readNonce}, nil
 }
 
 func missing(reader io.Reader) bool {
@@ -93,7 +99,7 @@ func (c *Cipher) Seal(plaintext, binding []byte) (nonce, ciphertext []byte, err 
 		return nil, nil, ErrSize
 	}
 	nonce = make([]byte, c.aead.NonceSize())
-	if _, err = io.ReadFull(c.random, nonce); err != nil {
+	if err = c.readNonce(nonce); err != nil {
 		clear(nonce)
 		cause := err
 		return nil, nil, &nonceError{matches: func(target error) bool { return errors.Is(cause, target) }}

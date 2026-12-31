@@ -58,6 +58,10 @@ func TestDetachedCompatibility(t *testing.T) {
 	}
 }
 
+type diagnostic string
+
+func (d diagnostic) Error() string { return string(d) }
+
 type failingReader struct{ err error }
 
 func (r *failingReader) Read([]byte) (int, error) { return 0, r.err }
@@ -71,13 +75,13 @@ func TestNoPartialOutput(t *testing.T) {
 			t.Fatal("missing randomness")
 		}
 	}
-	cause := errors.New("private diagnostic")
+	cause := diagnostic("private diagnostic")
 	c, err := direct.New(key, 1, &failingReader{cause})
 	if err != nil {
 		t.Fatal(err)
 	}
 	n, b, err := c.Seal(nil, []byte("binding"))
-	if n != nil || b != nil || !errors.Is(err, cause) || bytes.Contains([]byte(err.Error()), []byte(cause.Error())) {
+	if n != nil || b != nil || !errors.Is(err, cause) || fmt.Sprintf("%#v", err) != direct.ErrRandomness.Error() || err.Error() != direct.ErrRandomness.Error() {
 		t.Fatal("entropy failure not isolated")
 	}
 	if n, b, err = c.Seal([]byte("ab"), []byte("binding")); n != nil || b != nil || !errors.Is(err, direct.ErrSize) {

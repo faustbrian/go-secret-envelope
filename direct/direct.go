@@ -68,7 +68,9 @@ func missing(reader io.Reader) bool {
 
 type nonceError struct{ cause error }
 
-func (nonceError) Error() string { return ErrRandomness.Error() }
+func (nonceError) Error() string      { return ErrRandomness.Error() }
+func (e nonceError) GoString() string { return e.Error() }
+
 func (e nonceError) Is(target error) bool {
 	return target == ErrRandomness || errors.Is(e.cause, target)
 }

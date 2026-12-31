@@ -100,6 +100,16 @@
       "differential_evidence": [],
       "differential_classification": "not assessed",
       "public_behavior": ["Verify rejects invalid or oversized requests and requires an exact successful provider response."]
+    },
+    {
+      "id": "SECRETENVELOPE-DEC-011",
+      "authoritative_sources": ["nist-sp800-38d-source", "fips197-source"],
+      "executable_evidence": ["TestDetachedCompatibility", "TestBindingRequired", "TestNoPartialOutput", "TestConfigurationAndAuthentication"],
+      "fixtures": [],
+      "fuzz": ["FuzzOpen"],
+      "differential_evidence": [],
+      "differential_classification": "not assessed",
+      "public_behavior": ["Use the profile from decision 001 with a fresh 12-byte nonce, unchanged nonempty additional data and a 16-byte tag appended to ciphertext. Reject missing bindings. Never probe for another format."]
     }
   ]
 }

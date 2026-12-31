@@ -19,6 +19,23 @@ best-effort zeroized before the call returns.
 The published v2 release line requires Go 1.27.0 and uses the `/v2` import
 path. The legacy v1 release remains on the import path without that suffix.
 
+## Detached records
+
+For existing stores that persist a nonce and ciphertext separately under
+a managed 32-byte key, use [direct](./direct). This is not an envelope
+decoder. Never retry a failed envelope operation with this package.
+
+Use a dedicated key and crypto/rand.Reader. Preserve the exact binding bytes
+and reconstruct them from trusted ownership data on read. Store the returned
+12-byte nonce and ciphertext (including its 16-byte tag) together with the
+key identifier. Look up only that key on read. The identifier selects a key;
+it is not independently authenticated unless included in the binding.
+
+Count writes across all writers and rotate before 2^32 records per key.
+Keep retired keys available for reads until all records using them have
+been replaced or expired. Switching implementations does not rotate keys.
+For new records requiring wrapped data keys, use the envelope service.
+
 ## Install
 
 Install the latest published v2 maintenance release:
@@ -27,11 +44,12 @@ Install the latest published v2 maintenance release:
 go get github.com/faustbrian/go-secret-envelope/v2@v2
 ```
 
-The root v2 module contains all three public packages:
+The root v2 module contains four public packages:
 
 | Package | Select it when |
 | --- | --- |
 | `github.com/faustbrian/go-secret-envelope/v2` | You need the envelope format, authenticated context, and `KeyProvider` contract. |
+| `github.com/faustbrian/go-secret-envelope/v2/direct` | You store a detached nonce and ciphertext under a managed key with a nonempty ownership binding. |
 | `github.com/faustbrian/go-secret-envelope/v2/adapters/keyring` | Wrapping keys are delivered to the process by an approved secret manager. |
 | `github.com/faustbrian/go-secret-envelope/v2/adapters/awskms` | AWS KMS generates and unwraps data keys or verifies externally signed statements. |
 
@@ -177,7 +195,7 @@ if err := verifier.Verify(
 }
 ```
 
-## Guarantees
+## Envelope and adapter guarantees
 
 - AES-256-GCM with fresh 96-bit nonces from `crypto/rand` by default. The
   `WithNonceReader` test seam transfers nonce uniqueness to the supplied reader.

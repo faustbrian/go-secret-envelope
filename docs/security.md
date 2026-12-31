@@ -30,6 +30,7 @@ clock, sequence, identity, policy, or storage.
 
 | Boundary | Untrusted or sensitive input | Package control |
 | --- | --- | --- |
+| Direct API | Caller key, raw binding, detached nonce and ciphertext | Nonempty binding, caller-defined plaintext bound and authentication before return. Callers must rotate keys across all writers before the random nonce limit. |
 | Root API | Plaintext, key references, contexts, and encoded envelopes | Fixed AES-256-GCM profile; canonical context; explicit field, count, and total-size limits; versioned parser; redacted values and failures. |
 | Keyring adapter | Key references, wrapped keys, and secret-manager-delivered wrapping keys | Immutable copied keyring; fixed key count and sizes; authenticated reference and context; fresh standard-library entropy. |
 | AWS KMS adapter | Key references, wrapped-key blobs, messages, signatures, client responses, and client errors | Bounds before copies or I/O; fixed algorithms and request modes; exact response key and algorithm matching; provider-cause redaction. |

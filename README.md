@@ -195,7 +195,7 @@ if err := verifier.Verify(
 }
 ```
 
-## Guarantees
+## Envelope and adapter guarantees
 
 - AES-256-GCM with fresh 96-bit nonces from `crypto/rand` by default. The
   `WithNonceReader` test seam transfers nonce uniqueness to the supplied reader.

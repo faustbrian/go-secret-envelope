@@ -67,13 +67,15 @@ func missing(reader io.Reader) bool {
 	}
 }
 
-type nonceError struct{ cause error }
+// Formatting a wrapper with %#v can expose even unexported fields. Keep
+// only a matcher so diagnostics cannot walk into the reader error.
+type nonceError struct{ matches func(error) bool }
 
 func (nonceError) Error() string      { return ErrRandomness.Error() }
 func (e nonceError) GoString() string { return e.Error() }
 
 func (e nonceError) Is(target error) bool {
-	return target == ErrRandomness || errors.Is(e.cause, target)
+	return target == ErrRandomness || e.matches(target)
 }
 
 // Seal reads one fresh nonce and returns independent caller-owned slices.
@@ -93,7 +95,8 @@ func (c *Cipher) Seal(plaintext, binding []byte) (nonce, ciphertext []byte, err 
 	nonce = make([]byte, c.aead.NonceSize())
 	if _, err = io.ReadFull(c.random, nonce); err != nil {
 		clear(nonce)
-		return nil, nil, nonceError{cause: err}
+		cause := err
+		return nil, nil, &nonceError{matches: func(target error) bool { return errors.Is(cause, target) }}
 	}
 	return nonce, c.aead.Seal(nil, nonce, plaintext, binding), nil
 }

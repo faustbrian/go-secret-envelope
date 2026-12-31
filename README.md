@@ -44,11 +44,12 @@ Install the latest published v2 maintenance release:
 go get github.com/faustbrian/go-secret-envelope/v2@v2
 ```
 
-The root v2 module contains all three public packages:
+The root v2 module contains four public packages:
 
 | Package | Select it when |
 | --- | --- |
 | `github.com/faustbrian/go-secret-envelope/v2` | You need the envelope format, authenticated context, and `KeyProvider` contract. |
+| `github.com/faustbrian/go-secret-envelope/v2/direct` | You store a detached nonce and ciphertext under a managed key with a nonempty ownership binding. |
 | `github.com/faustbrian/go-secret-envelope/v2/adapters/keyring` | Wrapping keys are delivered to the process by an approved secret manager. |
 | `github.com/faustbrian/go-secret-envelope/v2/adapters/awskms` | AWS KMS generates and unwraps data keys or verifies externally signed statements. |
 

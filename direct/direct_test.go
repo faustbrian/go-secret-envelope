@@ -92,6 +92,11 @@ func TestNoPartialOutput(t *testing.T) {
 	if n != nil || b != nil || !errors.Is(err, direct.ErrRandomness) || !errors.Is(err, cause) || fmt.Sprintf("%#v", err) != direct.ErrRandomness.Error() || err.Error() != direct.ErrRandomness.Error() {
 		t.Fatal("entropy failure not isolated")
 	}
+	for _, wrapped := range []error{fmt.Errorf("read nonce: %w", err), errors.Join(err)} {
+		if bytes.Contains([]byte(fmt.Sprintf("%#v", wrapped)), []byte(cause)) {
+			t.Fatal("wrapped error disclosed reader state")
+		}
+	}
 	if n, b, err = c.Seal([]byte("ab"), []byte("binding")); n != nil || b != nil || !errors.Is(err, direct.ErrSize) || source.reads != 1 {
 		t.Fatal("limit not enforced before read")
 	}

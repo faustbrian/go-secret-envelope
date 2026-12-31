@@ -308,6 +308,36 @@
       "documentation": ["docs/specification-decisions.md", "docs/aws-kms.md", "docs/security.md"],
       "upstream_status": "No upstream issue exists; response matching and redaction are repository-owned defensive policy.",
       "reconsider_when": "AWS KMS changes RAW message bounds or response fields."
+    },
+    {
+      "id": "SECRETENVELOPE-DEC-011",
+      "title": "Detached records with caller-supplied ownership bytes",
+      "status": "resolved",
+      "owner": "secret-envelope maintainers",
+      "classification": "interoperability policy",
+      "decision_scope": "normative",
+      "specification": "NIST SP 800-38D GCM",
+      "version": "NIST SP 800-38D, November 2007",
+      "source_authority": "nist-sp800-38d-source",
+      "section": "Sections 5.2.1.1, 5.2.1.2, and 8.2.2",
+      "requirement_strength": "SHALL",
+      "issue": "Existing stores authenticate domain bytes without an envelope or wrapped key.",
+      "interpretations": ["Convert every store to SEV1.", "Use the existing profile with detached fields and an explicit caller binding."],
+      "peer_behavior": "No maintained-peer comparison is recorded; Go crypto/cipher is the implementation boundary.",
+      "selected_behavior": "Use the profile from decision 001 with a fresh 12-byte nonce, unchanged nonempty additional data and a 16-byte tag appended to ciphertext. Reject missing bindings. Never probe for another format.",
+      "rationale": "The store knows the trusted binding and selects the key. Framing it again would invalidate existing records.",
+      "security_consequences": "The caller must enforce key separation, rotation and the random-nonce invocation limit across writers.",
+      "resource_consequences": "The caller sets a positive plaintext limit. Over-limit records are rejected before opening.",
+      "compatibility_consequences": "The detached API is additive. Existing envelope and keyring formats are unchanged.",
+      "wire_consequences": "Nonce and ciphertext with tag remain separate. Key selection and outer framing remain application contracts.",
+      "executable_evidence": ["TestDetachedCompatibility", "TestBindingRequired", "TestNoPartialOutput", "TestConfigurationAndAuthentication"],
+      "fixture_evidence": [],
+      "fuzz_evidence": ["FuzzOpen"],
+      "interoperability_evidence": [],
+      "public_apis": ["direct.New", "direct.Cipher.Seal", "direct.Cipher.Open"],
+      "documentation": ["README.md", "docs/specification-decisions.md"],
+      "upstream_status": "No upstream issue exists; the external algorithms are used without modification.",
+      "reconsider_when": "NIST SP 800-38D or FIPS 197 is revised, or the Go standard library changes its GCM contract."
     }
   ]
 }

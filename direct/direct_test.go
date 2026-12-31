@@ -62,9 +62,12 @@ type diagnostic string
 
 func (d diagnostic) Error() string { return string(d) }
 
-type failingReader struct{ err error }
+type failingReader struct {
+	err   error
+	reads int
+}
 
-func (r *failingReader) Read([]byte) (int, error) { return 0, r.err }
+func (r *failingReader) Read([]byte) (int, error) { r.reads++; return 0, r.err }
 
 func TestNoPartialOutput(t *testing.T) {
 	key := make([]byte, 32)
@@ -76,15 +79,16 @@ func TestNoPartialOutput(t *testing.T) {
 		}
 	}
 	cause := diagnostic("private diagnostic")
-	c, err := direct.New(key, 1, &failingReader{cause})
+	source := &failingReader{err: cause}
+	c, err := direct.New(key, 1, source)
 	if err != nil {
 		t.Fatal(err)
 	}
 	n, b, err := c.Seal(nil, []byte("binding"))
-	if n != nil || b != nil || !errors.Is(err, cause) || fmt.Sprintf("%#v", err) != direct.ErrRandomness.Error() || err.Error() != direct.ErrRandomness.Error() {
+	if n != nil || b != nil || !errors.Is(err, direct.ErrRandomness) || !errors.Is(err, cause) || fmt.Sprintf("%#v", err) != direct.ErrRandomness.Error() || err.Error() != direct.ErrRandomness.Error() {
 		t.Fatal("entropy failure not isolated")
 	}
-	if n, b, err = c.Seal([]byte("ab"), []byte("binding")); n != nil || b != nil || !errors.Is(err, direct.ErrSize) {
+	if n, b, err = c.Seal([]byte("ab"), []byte("binding")); n != nil || b != nil || !errors.Is(err, direct.ErrSize) || source.reads != 1 {
 		t.Fatal("limit not enforced before read")
 	}
 }
@@ -169,5 +173,31 @@ func TestConfigurationAndAuthentication(t *testing.T) {
 		if _, e := zero.Open(n, b, binding); !errors.Is(e, direct.ErrConfiguration) {
 			t.Fatal("invalid reader")
 		}
+	}
+}
+
+func TestBindingRequired(t *testing.T) {
+	key := make([]byte, 32)
+	rand.Read(key)
+	c, err := direct.New(key, 1, rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range [][]byte{nil, {}} {
+		if n, b, e := c.Seal(nil, a); n != nil || b != nil || !errors.Is(e, direct.ErrBinding) {
+			t.Fatal("missing owner")
+		}
+	}
+}
+
+func TestInterruptedNonceRead(t *testing.T) {
+	key := make([]byte, 32)
+	rand.Read(key)
+	c, err := direct.New(key, 1, bytes.NewReader(make([]byte, 11)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, b, e := c.Seal(nil, []byte("owner")); n != nil || b != nil || !errors.Is(e, io.ErrUnexpectedEOF) || !errors.Is(e, direct.ErrRandomness) {
+		t.Fatal("published incomplete record")
 	}
 }

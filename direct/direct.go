@@ -15,6 +15,7 @@ import (
 // Errors do not include key material, authenticated data or record contents.
 var (
 	ErrConfiguration = errors.New("direct: invalid key, plaintext limit or randomness source")
+	ErrBinding       = errors.New("direct: missing ownership binding")
 	ErrSize          = errors.New("direct: plaintext exceeds configured limit")
 	ErrInvalidRecord = errors.New("direct: invalid or unauthenticated record")
 	ErrRandomness    = errors.New("direct: nonce generation failed")
@@ -76,12 +77,15 @@ func (e nonceError) Is(target error) bool {
 }
 
 // Seal reads one fresh nonce and returns independent caller-owned slices.
-// Binding is authenticated verbatim, not stored; include every trusted
-// ownership field in it. Only complete records are returned. Randomness
+// Nonempty binding is authenticated verbatim, not stored; include every trusted
+// ownership field in it. Empty bindings return ErrBinding. Only complete records are returned. Randomness
 // failures match ErrRandomness and the underlying error via errors.Is.
 func (c *Cipher) Seal(plaintext, binding []byte) (nonce, ciphertext []byte, err error) {
 	if c == nil || c.aead == nil {
 		return nil, nil, ErrConfiguration
+	}
+	if len(binding) == 0 {
+		return nil, nil, ErrBinding
 	}
 	if len(plaintext) > c.maximum {
 		return nil, nil, ErrSize
@@ -95,13 +99,13 @@ func (c *Cipher) Seal(plaintext, binding []byte) (nonce, ciphertext []byte, err 
 }
 
 // Open returns newly allocated plaintext only after authenticating the
-// complete record against the supplied binding. Wrong keys, malformed sizes
+// complete record against the supplied nonempty binding. Wrong keys, malformed sizes
 // and binding mismatches all return ErrInvalidRecord without plaintext.
 func (c *Cipher) Open(nonce, ciphertext, binding []byte) ([]byte, error) {
 	if c == nil || c.aead == nil {
 		return nil, ErrConfiguration
 	}
-	if len(nonce) != c.aead.NonceSize() || len(ciphertext) < c.aead.Overhead() || len(ciphertext)-c.aead.Overhead() > c.maximum {
+	if len(binding) == 0 || len(nonce) != c.aead.NonceSize() || len(ciphertext) < c.aead.Overhead() || len(ciphertext)-c.aead.Overhead() > c.maximum {
 		return nil, ErrInvalidRecord
 	}
 	plaintext, err := c.aead.Open(nil, nonce, ciphertext, binding)
